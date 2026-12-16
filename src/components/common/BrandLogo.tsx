@@ -2,26 +2,44 @@ import { cn } from "@/lib/utils";
 
 interface BrandLogoProps {
   collapsed?: boolean;
+  showSubtitle?: boolean;
   className?: string;
 }
 
-export function BrandLogo({ collapsed = false, className }: BrandLogoProps) {
+export function BrandLogo({
+  collapsed = false,
+  showSubtitle = false,
+  className,
+}: BrandLogoProps) {
+  if (collapsed) {
+    return (
+      <div
+        className={cn(
+          "h-7 w-9 shrink-0 overflow-hidden rounded-md",
+          className,
+        )}
+        title="TalentXO Lead Manager"
+      >
+        <img
+          src="/brand/talentxo-logo.png"
+          alt="TalentXO"
+          className="h-7 w-[97px] max-w-none object-cover object-right"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
       <img
-        src="/brand/talentxo-mark.svg"
-        alt="TalentXO logo"
-        className="size-8 shrink-0 rounded-lg"
+        src="/brand/talentxo-logo.png"
+        alt="TalentXO"
+        className="h-7 w-auto shrink-0 object-contain"
       />
-      {!collapsed && (
-        <div className="flex flex-col leading-none">
-          <span className="text-sm font-semibold tracking-tight text-foreground">
-            TalentXO
-          </span>
-          <span className="text-[11px] font-medium text-muted-foreground">
-            Lead Manager
-          </span>
-        </div>
+      {showSubtitle && (
+        <span className="border-l border-border pl-2 text-[11px] font-medium text-muted-foreground">
+          Lead Manager
+        </span>
       )}
     </div>
   );

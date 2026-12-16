@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopNav } from "@/components/layout/TopNav";
 
@@ -20,6 +21,15 @@ export function AppShell() {
             <Outlet />
           </div>
         </main>
+        <footer className="border-t border-border bg-white/80 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <BrandLogo showSubtitle />
+            <p>
+              Prototype demonstration: sample companies, roles, and candidate
+              profiles are illustrative only.
+            </p>
+          </div>
+        </footer>
       </div>
     </div>
   );

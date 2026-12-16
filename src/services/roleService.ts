@@ -36,6 +36,17 @@ export function getPageMetaByPathname(pathname: string): {
     return { title: "Lead Detail", section: "Talent Partner" };
   }
 
+  if (pathname.startsWith("/partner/jobs/") && pathname !== "/partner/jobs/") {
+    return { title: "Job Details", section: "Talent Partner" };
+  }
+
+  if (
+    pathname.startsWith("/partner/applications/") &&
+    pathname !== "/partner/applications/"
+  ) {
+    return { title: "Application Details", section: "Talent Partner" };
+  }
+
   const matched = APP_NAV_ITEMS.find((item) => item.to === pathname);
   if (matched) {
     return {

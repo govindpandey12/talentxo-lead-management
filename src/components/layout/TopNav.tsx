@@ -1,4 +1,5 @@
 import { Menu } from "lucide-react";
+import { BrandLogo } from "@/components/common/BrandLogo";
 import { RoleBadge } from "@/components/common/RoleBadge";
 import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { Button } from "@/components/ui/button";
@@ -25,14 +26,13 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps) {
           <Menu className="size-5" />
         </Button>
 
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+        <BrandLogo className="lg:hidden" />
+
+        <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
+          <span className="text-xs font-medium text-muted-foreground">
             {pageMeta.section}
           </span>
-          <Separator
-            orientation="vertical"
-            className="hidden h-4 sm:block"
-          />
+          <Separator orientation="vertical" className="h-4" />
           <span className="truncate text-sm font-semibold text-foreground">
             {pageMeta.title}
           </span>
