@@ -5,7 +5,7 @@ import {
   Info,
   ShieldAlert,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { LeadStatusBadge } from "@/components/common/LeadStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { AttentionFilter } from "@/hooks/usePartnerDashboard";
+import { buildContextualLink } from "@/lib/routeContext";
 import { cn } from "@/lib/utils";
 import type { AttentionItem } from "@/types";
 
@@ -33,6 +34,8 @@ export function NeedsAttentionList({
   filter,
   onFilterChange,
 }: NeedsAttentionListProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   const filterOptions: { value: AttentionFilter; label: string }[] = [
     { value: "all", label: "All" },
     { value: "overdue", label: "Overdue" },
@@ -96,6 +99,13 @@ export function NeedsAttentionList({
           <div className="space-y-2.5">
             {items.map((item) => {
               const isOverdue = item.severity === "overdue";
+              const leadLink = buildContextualLink({
+                destination: `/partner/leads/${item.lead.id}`,
+                returnTo,
+                returnLabel: "Back to My Day",
+                allowedRole: "partner",
+                backKind: "list",
+              });
 
               return (
                 <div
@@ -140,7 +150,8 @@ export function NeedsAttentionList({
 
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <Link
-                        to={`/partner/leads/${item.lead.id}`}
+                        to={leadLink.to}
+                        state={leadLink.state}
                         className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
                       >
                         {item.lead.candidateName}
@@ -175,7 +186,7 @@ export function NeedsAttentionList({
                           "bg-rose-600 text-white hover:bg-rose-700",
                       )}
                     >
-                      <Link to={`/partner/leads/${item.lead.id}`}>
+                      <Link to={leadLink.to} state={leadLink.state}>
                         <span>{item.actionLabel}</span>
                         <ArrowRight className="size-3.5" />
                       </Link>

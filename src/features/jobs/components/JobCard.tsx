@@ -5,7 +5,7 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import {
   JobPriorityBadge,
   JobStatusBadge,
 } from "@/features/jobs/components/JobStatusBadges";
+import { buildContextualLink } from "@/lib/routeContext";
 import { cn } from "@/lib/utils";
 import { formatJobPostedDate } from "@/services/jobService";
 import { formatRelativeTime } from "@/services/leadService";
@@ -25,8 +26,16 @@ interface JobCardProps {
 }
 
 export function JobCard({ job, metrics }: JobCardProps) {
+  const location = useLocation();
   const isClosed = job.status === "CLOSED";
   const isPaused = job.status === "PAUSED";
+  const jobLink = buildContextualLink({
+    destination: `/partner/jobs/${job.id}`,
+    returnTo: `${location.pathname}${location.search}`,
+    returnLabel: "Back to Explore Opportunities",
+    allowedRole: "partner",
+    backKind: "list",
+  });
 
   return (
     <Card
@@ -45,7 +54,8 @@ export function JobCard({ job, metrics }: JobCardProps) {
               />
               <div className="min-w-0 space-y-0.5">
                 <Link
-                  to={`/partner/jobs/${job.id}`}
+                  to={jobLink.to}
+                  state={jobLink.state}
                   className="block truncate text-base font-semibold tracking-tight text-foreground hover:text-primary hover:underline"
                 >
                   {job.title}
@@ -151,7 +161,7 @@ export function JobCard({ job, metrics }: JobCardProps) {
             </div>
 
             <Button asChild size="sm" variant={job.status === "OPEN" ? "default" : "outline"}>
-              <Link to={`/partner/jobs/${job.id}`}>
+              <Link to={jobLink.to} state={jobLink.state}>
                 <span>View Details</span>
                 <ArrowRight className="size-3.5" />
               </Link>

@@ -7,7 +7,17 @@ export type AppRoutePath =
   | "/partner/leads"
   | "/partner/leads/:leadId"
   | "/partner/applications"
-  | "/ops";
+  | "/ops"
+  | "/ops/leads"
+  | "/ops/leads/:leadId"
+  | "/ops/assignments"
+  | "/ops/partners"
+  | "/ops/partners/:partnerId"
+  | "/ops/applications"
+  | "/ops/applications/:applicationId"
+  | "/ops/jobs"
+  | "/ops/jobs/:jobId"
+  | "/ops/audit";
 
 export interface NavItem {
   id: string;

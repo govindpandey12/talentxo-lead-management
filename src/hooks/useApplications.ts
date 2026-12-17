@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { DEMO_PARTNER_ID } from "@/data/mockWorkspace";
 import {
@@ -7,8 +7,11 @@ import {
   filterAndSortApplications,
   hasActiveApplicationFilters,
   type ApplicationFilterParams,
+  type ApplicationLifecycleFilter,
+  type ApplicationSortOption,
 } from "@/services/applicationService";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import type { ApplicationStage } from "@/types";
 
 export function useApplications() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -22,20 +25,27 @@ export function useApplications() {
     ensureFreshDemoSeed();
   }, [ensureFreshDemoSeed]);
 
-  const initialUrlFilter = searchParams.get("filter");
-
-  const [filters, setFilters] = useState<ApplicationFilterParams>(() => {
-    if (initialUrlFilter === "in_progress") {
-      return { ...DEFAULT_APPLICATION_FILTERS, lifecycle: "active" };
-    }
-    return DEFAULT_APPLICATION_FILTERS;
-  });
-
-  useEffect(() => {
+  const filters = useMemo<ApplicationFilterParams>(() => {
     const paramFilter = searchParams.get("filter");
-    if (paramFilter === "in_progress") {
-      setFilters((prev) => ({ ...prev, lifecycle: "active" }));
-    }
+    const lifecycleParam = searchParams.get(
+      "lifecycle",
+    ) as ApplicationLifecycleFilter | null;
+    const lifecycle: ApplicationLifecycleFilter =
+      lifecycleParam ??
+      (paramFilter === "in_progress" ? "active" : DEFAULT_APPLICATION_FILTERS.lifecycle);
+
+    return {
+      ...DEFAULT_APPLICATION_FILTERS,
+      searchQuery: searchParams.get("q") ?? DEFAULT_APPLICATION_FILTERS.searchQuery,
+      stage:
+        (searchParams.get("stage") as "all" | ApplicationStage | null) ??
+        DEFAULT_APPLICATION_FILTERS.stage,
+      jobId: searchParams.get("jobId") ?? DEFAULT_APPLICATION_FILTERS.jobId,
+      lifecycle,
+      sortBy:
+        (searchParams.get("sort") as ApplicationSortOption | null) ??
+        DEFAULT_APPLICATION_FILTERS.sortBy,
+    };
   }, [searchParams]);
 
   const filteredApplications = useMemo(
@@ -57,12 +67,22 @@ export function useApplications() {
     key: K,
     value: ApplicationFilterParams[K],
   ) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    const nextFilters = { ...filters, [key]: value };
+    const nextParams = new URLSearchParams();
+    if (nextFilters.searchQuery) nextParams.set("q", nextFilters.searchQuery);
+    if (nextFilters.stage !== "all") nextParams.set("stage", nextFilters.stage);
+    if (nextFilters.jobId !== "all") nextParams.set("jobId", nextFilters.jobId);
+    if (nextFilters.lifecycle !== "all") {
+      nextParams.set("lifecycle", nextFilters.lifecycle);
+    }
+    if (nextFilters.sortBy !== "latest_submission") {
+      nextParams.set("sort", nextFilters.sortBy);
+    }
+    setSearchParams(nextParams, { replace: true });
   };
 
   const clearFilters = () => {
-    setSearchParams({});
-    setFilters(DEFAULT_APPLICATION_FILTERS);
+    setSearchParams({}, { replace: true });
   };
 
   return {

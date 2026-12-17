@@ -1,7 +1,7 @@
 import { Menu } from "lucide-react";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { RoleBadge } from "@/components/common/RoleBadge";
-import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useRoleNavigation } from "@/hooks/useRoleNavigation";
@@ -28,10 +28,24 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps) {
 
         <BrandLogo className="lg:hidden" />
 
-        <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
-          <span className="text-xs font-medium text-muted-foreground">
+        <div className="hidden min-w-0 items-center gap-2 lg:flex">
+          <Link
+            to={pageMeta.sectionTo}
+            className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
             {pageMeta.section}
-          </span>
+          </Link>
+          {pageMeta.parentLabel && pageMeta.parentTo && (
+            <>
+              <Separator orientation="vertical" className="h-4" />
+              <Link
+                to={pageMeta.parentTo}
+                className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {pageMeta.parentLabel}
+              </Link>
+            </>
+          )}
           <Separator orientation="vertical" className="h-4" />
           <span className="truncate text-sm font-semibold text-foreground">
             {pageMeta.title}
@@ -40,8 +54,7 @@ export function TopNav({ onOpenMobileMenu }: TopNavProps) {
       </div>
 
       <div className="flex items-center gap-2.5">
-        <RoleBadge role={activeRole} className="hidden md:inline-flex" />
-        <RoleSwitcher />
+        <RoleBadge role={activeRole} />
       </div>
     </header>
   );

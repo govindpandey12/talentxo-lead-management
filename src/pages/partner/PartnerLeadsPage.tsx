@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,11 +21,14 @@ import {
 } from "@/features/leads";
 import { DEMO_PARTNER_ID, PARTNER_DIRECTORY } from "@/data/mockWorkspace";
 import { useLeadsMarketplace } from "@/hooks/useLeadsMarketplace";
+import { buildContextualLink } from "@/lib/routeContext";
 import { evaluateLeadClaimEligibility } from "@/services/leadWorkflowService";
 import type { Lead } from "@/types";
 
 export function PartnerLeadsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     now,
     jobs,
@@ -47,28 +50,31 @@ export function PartnerLeadsPage() {
 
   const [previewLeadId, setPreviewLeadId] = useState<string | null>(null);
   const [confirmClaimLead, setConfirmClaimLead] = useState<Lead | null>(null);
-  const [page, setPage] = useState(1);
   const PAGE_SIZE = 12;
+  const page = useMemo(() => {
+    const raw = Number.parseInt(searchParams.get("page") ?? "1", 10);
+    return Number.isFinite(raw) && raw > 0 ? raw : 1;
+  }, [searchParams]);
+
+  const setPage = (updater: number | ((prev: number) => number)) => {
+    const nextPage = typeof updater === "function" ? updater(page) : updater;
+    const clamped = Math.max(1, nextPage);
+    const nextParams = new URLSearchParams(searchParams);
+    if (clamped <= 1) {
+      nextParams.delete("page");
+    } else {
+      nextParams.set("page", String(clamped));
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const totalPages = Math.max(1, Math.ceil(filteredLeads.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pagedLeads = filteredLeads.slice(
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE,
   );
-
-  useEffect(() => {
-    setPage(1);
-  }, [
-    filters.tab,
-    filters.searchQuery,
-    filters.jobId,
-    filters.experience,
-    filters.location,
-    filters.status,
-    filters.relevance,
-    filters.activeQuickFilter,
-    filters.sortBy,
-  ]);
+  const currentListUrl = `${location.pathname}${location.search}`;
   const [claimBanner, setClaimBanner] = useState<{
     ok: boolean;
     message: string;
@@ -93,7 +99,14 @@ export function PartnerLeadsPage() {
 
   const handleViewProfile = (lead: Lead) => {
     if (lead.partnerId === DEMO_PARTNER_ID && lead.isActive) {
-      navigate(`/partner/leads/${lead.id}`);
+      const target = buildContextualLink({
+        destination: `/partner/leads/${lead.id}`,
+        returnTo: currentListUrl,
+        returnLabel: "Back to My Active Leads",
+        allowedRole: "partner",
+        backKind: "list",
+      });
+      navigate(target.to, { state: target.state });
       return;
     }
     setPreviewLeadId(lead.id);
@@ -137,12 +150,23 @@ export function PartnerLeadsPage() {
           </div>
           <div className="flex items-center gap-2">
             {claimBanner.leadId && (
-              <Button asChild size="sm" variant="outline" className="bg-white">
-                <Link to={`/partner/leads/${claimBanner.leadId}`}>
-                  <span>Open Lead Workspace</span>
-                  <ArrowRight className="size-3.5" />
-                </Link>
-              </Button>
+              (() => {
+                const leadLink = buildContextualLink({
+                  destination: `/partner/leads/${claimBanner.leadId}`,
+                  returnTo: currentListUrl,
+                  returnLabel: "Back to Leads Marketplace",
+                  allowedRole: "partner",
+                  backKind: "list",
+                });
+                return (
+                  <Button asChild size="sm" variant="outline" className="bg-white">
+                    <Link to={leadLink.to} state={leadLink.state}>
+                      <span>Open Lead Workspace</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                  </Button>
+                );
+              })()
             )}
             <Button
               type="button"

@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CompanyAvatar } from "@/features/jobs/components/CompanyAvatar";
@@ -7,6 +7,7 @@ import {
   JobPriorityBadge,
   JobStatusBadge,
 } from "@/features/jobs/components/JobStatusBadges";
+import { buildContextualLink } from "@/lib/routeContext";
 import { formatJobPostedDate } from "@/services/jobService";
 import type { Job, JobLeadMetrics } from "@/types";
 
@@ -16,6 +17,8 @@ interface JobListViewProps {
 }
 
 export function JobListView({ jobs, metricsByJobId }: JobListViewProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   return (
     <Card className="overflow-hidden border-border bg-white py-0">
       <div className="overflow-x-auto">
@@ -41,6 +44,13 @@ export function JobListView({ jobs, metricsByJobId }: JobListViewProps) {
                 submittedApplicationsCount: 0,
                 activePartnersCount: 0,
               };
+              const jobLink = buildContextualLink({
+                destination: `/partner/jobs/${job.id}`,
+                returnTo,
+                returnLabel: "Back to Explore Opportunities",
+                allowedRole: "partner",
+                backKind: "list",
+              });
 
               return (
                 <tr key={job.id} className="transition-colors hover:bg-muted/25">
@@ -53,7 +63,8 @@ export function JobListView({ jobs, metricsByJobId }: JobListViewProps) {
                       />
                       <div>
                         <Link
-                          to={`/partner/jobs/${job.id}`}
+                          to={jobLink.to}
+                          state={jobLink.state}
                           className="font-semibold text-foreground hover:text-primary hover:underline"
                         >
                           {job.title}
@@ -110,7 +121,7 @@ export function JobListView({ jobs, metricsByJobId }: JobListViewProps) {
 
                   <td className="px-4 py-3.5 text-right align-top">
                     <Button asChild size="sm" variant="outline">
-                      <Link to={`/partner/jobs/${job.id}`}>
+                      <Link to={jobLink.to} state={jobLink.state}>
                         <span>View Details</span>
                         <ArrowRight className="size-3.5" />
                       </Link>

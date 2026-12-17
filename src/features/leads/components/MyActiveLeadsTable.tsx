@@ -1,8 +1,9 @@
 import { AlertTriangle, ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { LeadStatusBadge } from "@/components/common/LeadStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { buildContextualLink } from "@/lib/routeContext";
 import { cn } from "@/lib/utils";
 import {
   formatDateTimeLabel,
@@ -25,6 +26,12 @@ export function MyActiveLeadsTable({
   candidatesById,
   now,
 }: MyActiveLeadsTableProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
+  const returnLabel =
+    location.pathname === "/partner/day"
+      ? "Back to My Day"
+      : "Back to My Active Leads";
   return (
     <Card className="overflow-hidden border-border bg-white py-0">
       <div className="overflow-x-auto">
@@ -47,12 +54,20 @@ export function MyActiveLeadsTable({
               const outreachOverdue = isFirstOutreachOverdue(lead, now);
               const expiringSoon = isAssignmentExpiringSoon(lead, now);
               const deadline = getFirstOutreachDeadline(lead);
+              const leadLink = buildContextualLink({
+                destination: `/partner/leads/${lead.id}`,
+                returnTo,
+                returnLabel,
+                allowedRole: "partner",
+                backKind: "list",
+              });
 
               return (
                 <tr key={lead.id} className="transition-colors hover:bg-muted/25">
                   <td className="px-4 py-3.5 align-top">
                     <Link
-                      to={`/partner/leads/${lead.id}`}
+                      to={leadLink.to}
+                      state={leadLink.state}
                       className="font-semibold text-foreground hover:text-primary hover:underline"
                     >
                       {lead.candidateName}
@@ -135,7 +150,7 @@ export function MyActiveLeadsTable({
 
                   <td className="px-4 py-3.5 text-right align-top">
                     <Button asChild size="sm" variant="outline">
-                      <Link to={`/partner/leads/${lead.id}`}>
+                      <Link to={leadLink.to} state={leadLink.state}>
                         <span>{lead.nextActionLabel}</span>
                         <ArrowRight className="size-3.5" />
                       </Link>

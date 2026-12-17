@@ -7,11 +7,21 @@ import {
 } from "@/data/mockWorkspace";
 import {
   migrateApplicationRecord,
+  performOperationsAddApplicationNote,
   performOperationsAdvanceApplicationStage,
   performPartnerAddApplicationNote,
   performSubmitLeadApplication,
   type ApplicationWorkflowResult,
 } from "@/services/applicationService";
+import {
+  DEFAULT_OPS_ACTOR_ID,
+  DEFAULT_OPS_ACTOR_NAME,
+  performOperationsAssignLead,
+  performOperationsChangeJobStatus,
+  performOperationsReassignLead,
+  performOperationsReleaseLead,
+  type OpsWorkflowResult,
+} from "@/services/opsService";
 import {
   performClaimLead,
   performLogOutreach,
@@ -28,6 +38,7 @@ import type {
   CandidateProfile,
   FollowUpRecord,
   Job,
+  JobStatus,
   Lead,
   LeadAssignment,
   LeadClosedReason,
@@ -37,8 +48,8 @@ import type {
   UserRole,
 } from "@/types";
 
-export const WORKSPACE_STORAGE_KEY = "talentxo.lead-manager.workspace.v6";
-export const WORKSPACE_SCHEMA_VERSION = 6;
+export const WORKSPACE_STORAGE_KEY = "talentxo.lead-manager.workspace.v7";
+export const WORKSPACE_SCHEMA_VERSION = 7;
 
 function getLocalDayKey(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -119,13 +130,47 @@ interface WorkspaceState {
     actorName?: string;
     note?: string;
   }) => ActionFeedback;
+  addOperationsApplicationNote: (params: {
+    applicationId: string;
+    content: string;
+    actorRole: UserRole;
+    actorId?: string;
+    actorName?: string;
+  }) => ActionFeedback;
+  assignLeadByOperations: (params: {
+    leadId: string;
+    targetPartnerId: string;
+    actorRole: UserRole;
+    actorName?: string;
+    reasonNote?: string;
+  }) => ActionFeedback;
+  reassignLeadByOperations: (params: {
+    leadId: string;
+    targetPartnerId: string;
+    reason: string;
+    actorRole: UserRole;
+    actorName?: string;
+  }) => ActionFeedback;
+  releaseLeadByOperations: (params: {
+    leadId: string;
+    reason: string;
+    actorRole: UserRole;
+    actorName?: string;
+  }) => ActionFeedback;
+  changeJobStatusByOperations: (params: {
+    jobId: string;
+    nextStatus: JobStatus;
+    reason: string;
+    actorRole: UserRole;
+    actorName?: string;
+  }) => ActionFeedback;
 }
 
 const initialSeed = createInitialWorkspaceData(new Date());
 
 function applyWorkflowResult(
   set: (partial: Partial<WorkspaceState>) => void,
-  result: WorkflowResult | ApplicationWorkflowResult,
+  result: WorkflowResult | ApplicationWorkflowResult | OpsWorkflowResult,
 ): ActionFeedback {
   if (!result.ok) {
     return { ok: false, message: result.error };
@@ -359,8 +404,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         applicationId,
         nextStage,
         actorRole,
-        actorId = "ops-1",
-        actorName = "Alex Rivera (Operations)",
+        actorId = DEFAULT_OPS_ACTOR_ID,
+        actorName = DEFAULT_OPS_ACTOR_NAME,
         note,
       }) => {
         const state = get();
@@ -375,35 +420,137 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         });
         return applyWorkflowResult(set, result);
       },
+      addOperationsApplicationNote: ({
+        applicationId,
+        content,
+        actorRole,
+        actorId = DEFAULT_OPS_ACTOR_ID,
+        actorName = DEFAULT_OPS_ACTOR_NAME,
+      }) => {
+        const state = get();
+        const result = performOperationsAddApplicationNote(state, {
+          applicationId,
+          actorId,
+          actorName,
+          actorRole,
+          content,
+          now: new Date(),
+        });
+        return applyWorkflowResult(set, result);
+      },
+      assignLeadByOperations: ({
+        leadId,
+        targetPartnerId,
+        actorRole,
+        actorName = DEFAULT_OPS_ACTOR_NAME,
+        reasonNote,
+      }) => {
+        const state = get();
+        const result = performOperationsAssignLead(state, {
+          leadId,
+          targetPartnerId,
+          actorRole,
+          actorName,
+          reasonNote,
+          now: new Date(),
+        });
+        return applyWorkflowResult(set, result);
+      },
+      reassignLeadByOperations: ({
+        leadId,
+        targetPartnerId,
+        reason,
+        actorRole,
+        actorName = DEFAULT_OPS_ACTOR_NAME,
+      }) => {
+        const state = get();
+        const result = performOperationsReassignLead(state, {
+          leadId,
+          targetPartnerId,
+          reason,
+          actorRole,
+          actorName,
+          now: new Date(),
+        });
+        return applyWorkflowResult(set, result);
+      },
+      releaseLeadByOperations: ({
+        leadId,
+        reason,
+        actorRole,
+        actorName = DEFAULT_OPS_ACTOR_NAME,
+      }) => {
+        const state = get();
+        const result = performOperationsReleaseLead(state, {
+          leadId,
+          reason,
+          actorRole,
+          actorName,
+          now: new Date(),
+        });
+        return applyWorkflowResult(set, result);
+      },
+      changeJobStatusByOperations: ({
+        jobId,
+        nextStatus,
+        reason,
+        actorRole,
+        actorName = DEFAULT_OPS_ACTOR_NAME,
+      }) => {
+        const state = get();
+        const result = performOperationsChangeJobStatus(state, {
+          jobId,
+          nextStatus,
+          reason,
+          actorRole,
+          actorName,
+          now: new Date(),
+        });
+        return applyWorkflowResult(set, result);
+      },
     }),
     {
       name: WORKSPACE_STORAGE_KEY,
       version: WORKSPACE_SCHEMA_VERSION,
       storage: createJSONStorage(() => safeLocalStorage),
       migrate: (persistedState: unknown, version: number) => {
-        if (
-          version !== WORKSPACE_SCHEMA_VERSION ||
-          !isValidPersistedWorkspaceShape(persistedState)
-        ) {
-          const fresh = createInitialWorkspaceData(new Date());
+        const candidate = persistedState as Partial<WorkspaceState> | undefined;
+        const hasValidCore =
+          Boolean(candidate) &&
+          typeof candidate === "object" &&
+          Array.isArray(candidate?.partners) &&
+          Array.isArray(candidate?.jobs) &&
+          Array.isArray(candidate?.candidates) &&
+          Array.isArray(candidate?.leads) &&
+          Array.isArray(candidate?.assignments) &&
+          Array.isArray(candidate?.applications) &&
+          Array.isArray(candidate?.activities) &&
+          Array.isArray(candidate?.followUps) &&
+          (candidate?.jobs?.length ?? 0) > 0 &&
+          (candidate?.leads?.length ?? 0) > 0;
+
+        if ((version === 6 || version === 7) && hasValidCore && candidate) {
           return {
-            seedDayKey: getLocalDayKey(new Date()),
+            ...candidate,
             schemaVersion: WORKSPACE_SCHEMA_VERSION,
-            partners: fresh.partners,
-            jobs: fresh.jobs,
-            candidates: fresh.candidates,
-            leads: fresh.leads,
-            assignments: fresh.assignments,
-            applications: fresh.applications,
-            activities: fresh.activities,
-            followUps: fresh.followUps,
+            applications: (candidate.applications ?? []).map(
+              migrateApplicationRecord,
+            ),
           };
         }
+
+        const fresh = createInitialWorkspaceData(new Date());
         return {
-          ...persistedState,
-          applications: (persistedState.applications ?? []).map(
-            migrateApplicationRecord,
-          ),
+          seedDayKey: getLocalDayKey(new Date()),
+          schemaVersion: WORKSPACE_SCHEMA_VERSION,
+          partners: fresh.partners,
+          jobs: fresh.jobs,
+          candidates: fresh.candidates,
+          leads: fresh.leads,
+          assignments: fresh.assignments,
+          applications: fresh.applications,
+          activities: fresh.activities,
+          followUps: fresh.followUps,
         };
       },
       partialize: (state) => ({

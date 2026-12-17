@@ -298,6 +298,33 @@ export function isLeadEligibleForAvailablePool(params: {
   return evaluateLeadClaimEligibility(params).canClaim;
 }
 
+/**
+ * Role-independent global eligibility check for Operations metrics & assignment workflows.
+ * Mirrors the exact pool rules without relying on a synthetic empty partnerId.
+ */
+export function isLeadGloballyEligibleForAssignment(params: {
+  lead: Lead;
+  job: Job | undefined;
+  candidate: CandidateProfile | undefined;
+  assignments: LeadAssignment[];
+  applications: ApplicationRecord[];
+}): boolean {
+  const { lead, job, candidate, assignments, applications } = params;
+  if (candidate?.doNotContact || lead.closedReason === "DO_NOT_CONTACT") {
+    return false;
+  }
+  if (lead.status !== "AVAILABLE" || !lead.isActive) {
+    return false;
+  }
+  if (lead.partnerId !== null || getActiveAssignmentForLead(assignments, lead.id)) {
+    return false;
+  }
+  if (hasDuplicateActiveApplication(applications, lead.candidateId, lead.jobId)) {
+    return false;
+  }
+  return Boolean(job && job.status === "OPEN");
+}
+
 export function isLeadActivelyAssignedToPartner(params: {
   lead: Lead;
   assignments: LeadAssignment[];
@@ -374,6 +401,7 @@ export function performClaimLead(
   const expiresAtIso = addDaysIso(now, ASSIGNMENT_DURATION_DAYS);
   const slaDeadlineIso = addHoursIso(now, FIRST_ACTIVITY_SLA_HOURS);
 
+  const ownerName = partnerNames?.[partnerId] ?? "Talent Partner";
   const newAssignment: LeadAssignment = {
     id: createId("asg"),
     leadId: lead.id,
@@ -385,6 +413,8 @@ export function performClaimLead(
     firstActivityDeadlineAt: slaDeadlineIso,
     expiresAt: expiresAtIso,
     firstMeaningfulActivityAt: null,
+    assignedByActorName: ownerName,
+    assignedByRole: "partner",
   };
 
   const updatedLead: Lead = {
@@ -406,14 +436,19 @@ export function performClaimLead(
   const newActivity: PartnerActivity = {
     id: createId("act"),
     leadId: lead.id,
+    jobId: lead.jobId,
     candidateName: lead.candidateName,
     jobTitle: lead.jobTitle,
     clientName: lead.clientName,
     partnerId,
+    actorName: ownerName,
+    actorRole: "partner",
     type: "lead_claimed",
     summary: `Claimed lead for ${lead.jobTitle}`,
     detail:
       "7-calendar-day ownership started. First meaningful activity due within 24 hours.",
+    previousValue: "AVAILABLE",
+    newValue: `CLAIMED (${ownerName})`,
     timestamp: nowIso,
   };
 

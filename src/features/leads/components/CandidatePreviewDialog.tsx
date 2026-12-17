@@ -11,7 +11,7 @@ import {
   Sparkles,
   UserCheck,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { LeadStatusBadge } from "@/components/common/LeadStatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
   DialogHeader,
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { buildContextualLink } from "@/lib/routeContext";
 import { cn } from "@/lib/utils";
 import type { ClaimEligibilityResult } from "@/services/leadWorkflowService";
 import type { CandidateProfile, Job, Lead } from "@/types";
@@ -45,7 +46,24 @@ export function CandidatePreviewDialog({
   onClose,
   onRequestClaim,
 }: CandidatePreviewDialogProps) {
+  const location = useLocation();
   if (!lead || !eligibility) return null;
+
+  const returnTo = `${location.pathname}${location.search}`;
+  const jobLink = buildContextualLink({
+    destination: `/partner/jobs/${lead.jobId}`,
+    returnTo,
+    returnLabel: "Back to Leads Marketplace",
+    allowedRole: "partner",
+    backKind: "list",
+  });
+  const workspaceLink = buildContextualLink({
+    destination: `/partner/leads/${lead.id}`,
+    returnTo,
+    returnLabel: "Back to Leads Marketplace",
+    allowedRole: "partner",
+    backKind: "list",
+  });
 
   const bannerTone =
     eligibility.category === "available"
@@ -235,7 +253,7 @@ export function CandidatePreviewDialog({
 
       <DialogFooter className="justify-between">
         <Button asChild variant="ghost" size="sm">
-          <Link to={`/partner/jobs/${lead.jobId}`}>
+          <Link to={jobLink.to} state={jobLink.state}>
             View {job?.companyName ?? lead.clientName} Job
           </Link>
         </Button>
@@ -246,7 +264,9 @@ export function CandidatePreviewDialog({
           </Button>
           {eligibility.category === "assigned_self" ? (
             <Button asChild size="sm">
-              <Link to={`/partner/leads/${lead.id}`}>Open Lead Workspace</Link>
+              <Link to={workspaceLink.to} state={workspaceLink.state}>
+                Open Lead Workspace
+              </Link>
             </Button>
           ) : (
             <Button

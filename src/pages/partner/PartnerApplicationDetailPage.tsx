@@ -12,8 +12,13 @@ import {
   MessageSquarePlus,
   UserCheck,
 } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { DetailBreadcrumb } from "@/components/common/DetailBreadcrumb";
 import { Badge } from "@/components/ui/badge";
+import {
+  buildContextualLink,
+  resolveContextualNavigation,
+} from "@/lib/routeContext";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,6 +45,7 @@ import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 
 export function PartnerApplicationDetailPage() {
   const { applicationId } = useParams<{ applicationId: string }>();
+  const location = useLocation();
 
   const applications = useWorkspaceStore((state) => state.applications);
   const jobs = useWorkspaceStore((state) => state.jobs);
@@ -135,26 +141,61 @@ export function PartnerApplicationDetailPage() {
     }
   };
 
+  const nav = resolveContextualNavigation({
+    state: location.state,
+    search: location.search,
+    allowedRole: "partner",
+    currentPathname: location.pathname,
+    canonicalParentTo: "/partner/applications",
+    canonicalParentLabel: "Applications",
+    canonicalBackLabel: "Back to My Applications",
+    currentLabel: application.candidateName,
+  });
+
+  const jobLink = buildContextualLink({
+    destination: `/partner/jobs/${application.jobId}`,
+    returnTo: location.pathname,
+    returnLabel: `Back to App: ${application.candidateName}`,
+    allowedRole: "partner",
+    backKind: "record",
+    recordBreadcrumbLabel: `${application.candidateName} App`,
+    recordParentLabel: "Applications",
+    recordParentTo: "/partner/applications",
+  });
+
+  const leadLink = buildContextualLink({
+    destination: `/partner/leads/${application.leadId}`,
+    returnTo: location.pathname,
+    returnLabel: `Back to App: ${application.candidateName}`,
+    allowedRole: "partner",
+    backKind: "record",
+    recordBreadcrumbLabel: `${application.candidateName} App`,
+    recordParentLabel: "Applications",
+    recordParentTo: "/partner/applications",
+  });
+
   return (
     <div className="space-y-6">
+      <DetailBreadcrumb items={nav.breadcrumbs} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="outline" size="sm">
-          <Link to="/partner/applications">
+          <Link to={nav.backTo}>
             <ArrowLeft className="size-4" />
-            <span>Back to My Applications</span>
+            <span>{nav.backLabel}</span>
           </Link>
         </Button>
 
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link to={`/partner/jobs/${application.jobId}`}>
+            <Link to={jobLink.to} state={jobLink.state}>
               <span>View Job</span>
               <ExternalLink className="size-3.5" />
             </Link>
           </Button>
           {isOwnedByCurrentPartner && (
             <Button asChild variant="outline" size="sm">
-              <Link to={`/partner/leads/${application.leadId}`}>
+              <Link to={leadLink.to} state={leadLink.state}>
                 <span>Open Lead Workspace</span>
                 <ExternalLink className="size-3.5" />
               </Link>

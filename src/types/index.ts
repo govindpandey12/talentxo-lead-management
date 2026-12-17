@@ -1,4 +1,5 @@
 export type { UserRole, DemoUserProfile, RoleConfig } from "./role";
+export type { DemoCredentialAccount, DemoAuthSession } from "./auth";
 export type { AppRoutePath, NavItem } from "./navigation";
 export type { TalentPartnerRecord } from "./partner";
 export type { FollowUpStatus, FollowUpRecord } from "./followup";

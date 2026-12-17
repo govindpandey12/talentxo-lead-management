@@ -179,6 +179,8 @@ export interface ApplicationFilterParams {
   jobId: string;
   lifecycle: ApplicationLifecycleFilter;
   sortBy: ApplicationSortOption;
+  partnerFilterId?: string;
+  company?: string;
 }
 
 export const DEFAULT_APPLICATION_FILTERS: ApplicationFilterParams = {
@@ -187,6 +189,8 @@ export const DEFAULT_APPLICATION_FILTERS: ApplicationFilterParams = {
   jobId: "all",
   lifecycle: "all",
   sortBy: "latest_submission",
+  partnerFilterId: "all",
+  company: "all",
 };
 
 export interface ApplicationMetrics {
@@ -232,13 +236,29 @@ export function calculateApplicationMetrics(
 export function filterAndSortApplications(params: {
   applications: ApplicationRecord[];
   filters: ApplicationFilterParams;
-  partnerId: string;
+  partnerId: string | "all";
 }): ApplicationRecord[] {
   const { applications, filters, partnerId } = params;
   const normalizedQuery = filters.searchQuery.trim().toLowerCase();
 
   const filtered = applications.filter((app) => {
-    if (!canPartnerViewApplication(app, partnerId)) {
+    if (partnerId !== "all" && !canPartnerViewApplication(app, partnerId)) {
+      return false;
+    }
+
+    if (
+      filters.partnerFilterId &&
+      filters.partnerFilterId !== "all" &&
+      app.partnerId !== filters.partnerFilterId
+    ) {
+      return false;
+    }
+
+    if (
+      filters.company &&
+      filters.company !== "all" &&
+      app.clientName !== filters.company
+    ) {
       return false;
     }
 
@@ -287,7 +307,9 @@ export function hasActiveApplicationFilters(
     filters.stage !== "all" ||
     filters.jobId !== "all" ||
     filters.lifecycle !== "all" ||
-    filters.sortBy !== "latest_submission"
+    filters.sortBy !== "latest_submission" ||
+    Boolean(filters.partnerFilterId && filters.partnerFilterId !== "all") ||
+    Boolean(filters.company && filters.company !== "all")
   );
 }
 
@@ -554,13 +576,19 @@ export function performSubmitLeadApplication(
   const newActivity: PartnerActivity = {
     id: createId("act"),
     leadId: lead.id,
+    applicationId: newApplication.id,
+    jobId: lead.jobId,
     candidateName: lead.candidateName,
     jobTitle: lead.jobTitle,
     clientName: lead.clientName,
     partnerId,
+    actorName: partnerName,
+    actorRole: "partner",
     type: "application_submitted",
     summary: `Submitted candidate application to ${lead.clientName}`,
     detail: trimmedSummary,
+    previousValue: "QUALIFIED",
+    newValue: "SUBMITTED",
     timestamp: nowIso,
   };
 
@@ -639,14 +667,18 @@ export function performPartnerAddApplicationNote(
     id: createId("act"),
     leadId: app.leadId,
     applicationId: app.id,
+    jobId: app.jobId,
     candidateName: app.candidateName,
     jobTitle: app.jobTitle,
     clientName: app.clientName,
     partnerId,
     actorName: partnerName,
+    actorRole: "partner",
     type: "partner_note_added",
     summary: `Added partner note on ${app.candidateName}`,
     detail: trimmed,
+    newValue: "Partner note recorded",
+    reason: trimmed,
     timestamp: nowIso,
   };
 
@@ -711,13 +743,8 @@ export function performOperationsAdvanceApplicationStage(
   if (!job) {
     return { ok: false, error: "Associated job record not found." };
   }
-  if (job.status === "CLOSED" && !isTerminalApplicationStage(nextStage)) {
-    return {
-      ok: false,
-      error: "Cannot advance an application into active stages on a CLOSED job.",
-    };
-  }
-  // Note: Existing applications on PAUSED jobs are allowed to continue progressing.
+  // Existing applications on PAUSED or CLOSED jobs may continue progressing via Operations
+  // so historical candidate pipelines are never stranded; new submissions remain blocked.
 
   const nowIso = now.toISOString();
   const trimmedNote = note.trim();
@@ -778,14 +805,19 @@ export function performOperationsAdvanceApplicationStage(
     id: createId("act"),
     leadId: app.leadId,
     applicationId: app.id,
+    jobId: app.jobId,
     candidateName: app.candidateName,
     jobTitle: app.jobTitle,
     clientName: app.clientName,
     partnerId: app.partnerId,
     actorName,
+    actorRole: "operations",
     type: "application_stage_updated",
     summary: `Application moved to ${stageMeta.label}`,
     detail: trimmedNote || stageMeta.description,
+    previousValue: app.stage,
+    newValue: nextStage,
+    reason: trimmedNote || undefined,
     timestamp: nowIso,
   };
 
@@ -796,6 +828,92 @@ export function performOperationsAdvanceApplicationStage(
     state: {
       ...state,
       leads: updatedLeads,
+      applications: state.applications.map((item) =>
+        item.id === app.id ? updatedApp : item,
+      ),
+      activities: [newActivity, ...state.activities],
+    },
+  };
+}
+
+export function performOperationsAddApplicationNote(
+  state: ApplicationMutationState,
+  params: {
+    applicationId: string;
+    actorId: string;
+    actorName: string;
+    actorRole: UserRole;
+    content: string;
+    now?: Date;
+  },
+): ApplicationWorkflowResult {
+  const {
+    applicationId,
+    actorId,
+    actorName,
+    actorRole,
+    content,
+    now = new Date(),
+  } = params;
+
+  if (actorRole !== "operations") {
+    return {
+      ok: false,
+      error: "Only TalentXO Operations can record operational notes.",
+    };
+  }
+
+  const trimmed = content.trim();
+  if (!trimmed) {
+    return { ok: false, error: "Please enter an operational note before saving." };
+  }
+
+  const app = state.applications.find((item) => item.id === applicationId);
+  if (!app) {
+    return { ok: false, error: "Application not found." };
+  }
+
+  const nowIso = now.toISOString();
+  const newNote: ApplicationNote = {
+    id: createId("note"),
+    authorId: actorId,
+    authorName: actorName,
+    authorRole: "operations",
+    content: trimmed,
+    createdAt: nowIso,
+  };
+
+  const updatedApp: ApplicationRecord = {
+    ...app,
+    updatedAt: nowIso,
+    notes: [newNote, ...app.notes],
+  };
+
+  const newActivity: PartnerActivity = {
+    id: createId("act"),
+    leadId: app.leadId,
+    applicationId: app.id,
+    jobId: app.jobId,
+    candidateName: app.candidateName,
+    jobTitle: app.jobTitle,
+    clientName: app.clientName,
+    partnerId: app.partnerId,
+    actorName,
+    actorRole: "operations",
+    type: "ops_note_added",
+    summary: `Operations added note on ${app.candidateName}`,
+    detail: trimmed,
+    newValue: "Operational note recorded",
+    reason: trimmed,
+    timestamp: nowIso,
+  };
+
+  return {
+    ok: true,
+    application: updatedApp,
+    message: "Operational note recorded.",
+    state: {
+      ...state,
       applications: state.applications.map((item) =>
         item.id === app.id ? updatedApp : item,
       ),

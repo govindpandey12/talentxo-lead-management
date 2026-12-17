@@ -1,3 +1,5 @@
+import type { UserRole } from "./role";
+
 export type LeadStatus =
   | "AVAILABLE"
   | "CLAIMED"
@@ -45,6 +47,10 @@ export interface LeadAssignment {
   firstMeaningfulActivityAt: string | null;
   releasedAt?: string;
   completedAt?: string;
+  revokedAt?: string;
+  assignedByActorName?: string;
+  assignedByRole?: UserRole;
+  reasonNote?: string;
 }
 
 export interface Lead {

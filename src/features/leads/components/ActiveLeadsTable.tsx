@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { LeadStatusBadge } from "@/components/common/LeadStatusBadge";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { ActiveLeadsFilter } from "@/hooks/usePartnerDashboard";
+import { buildContextualLink } from "@/lib/routeContext";
 import { cn } from "@/lib/utils";
 import {
   formatRelativeTime,
@@ -40,6 +41,8 @@ export function ActiveLeadsTable({
   filter,
   onFilterChange,
 }: ActiveLeadsTableProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   return (
     <Card className="border-border bg-white py-5">
       <CardHeader className="flex flex-col gap-3 px-5 sm:flex-row sm:items-center sm:justify-between">
@@ -110,6 +113,13 @@ export function ActiveLeadsTable({
                 {leads.map((lead) => {
                   const outreachOverdue = isFirstOutreachOverdue(lead, now);
                   const expiringSoon = isAssignmentExpiringSoon(lead, now);
+                  const leadLink = buildContextualLink({
+                    destination: `/partner/leads/${lead.id}`,
+                    returnTo,
+                    returnLabel: "Back to My Day",
+                    allowedRole: "partner",
+                    backKind: "list",
+                  });
 
                   return (
                     <tr
@@ -118,7 +128,8 @@ export function ActiveLeadsTable({
                     >
                       <td className="px-3.5 py-3 align-top">
                         <Link
-                          to={`/partner/leads/${lead.id}`}
+                          to={leadLink.to}
+                          state={leadLink.state}
                           className="font-medium text-foreground hover:text-primary hover:underline"
                         >
                           {lead.candidateName}
@@ -172,7 +183,7 @@ export function ActiveLeadsTable({
 
                       <td className="px-3.5 py-3 text-right align-top">
                         <Button asChild variant="ghost" size="sm" className="h-7 px-2.5 text-xs text-primary hover:bg-accent hover:text-primary">
-                          <Link to={`/partner/leads/${lead.id}`}>
+                          <Link to={leadLink.to} state={leadLink.state}>
                             <span>{lead.nextActionLabel}</span>
                             <ArrowRight className="size-3" />
                           </Link>

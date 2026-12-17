@@ -10,7 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   Card,
   CardContent,
@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { buildContextualLink } from "@/lib/routeContext";
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/services/leadService";
 import type { PartnerActivity, PartnerActivityType } from "@/types";
@@ -71,6 +72,21 @@ const ACTIVITY_META: Record<
     icon: UserPlus,
     badgeClass: "bg-blue-50 text-primary border-blue-100",
   },
+  lead_assigned: {
+    label: "Ops Assigned",
+    icon: UserPlus,
+    badgeClass: "bg-blue-50 text-primary border-blue-100",
+  },
+  lead_reassigned: {
+    label: "Reassigned",
+    icon: ArrowRightLeft,
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-100",
+  },
+  ops_note_added: {
+    label: "Ops Note",
+    icon: MessageSquareReply,
+    badgeClass: "bg-indigo-50 text-indigo-700 border-indigo-100",
+  },
   qualification: {
     label: "Qualified",
     icon: CheckCircle2,
@@ -81,10 +97,25 @@ const ACTIVITY_META: Record<
     icon: RotateCcw,
     badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
   },
+  assignment_released: {
+    label: "Released",
+    icon: RotateCcw,
+    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+  },
+  assignment_expired: {
+    label: "Expired",
+    icon: XCircle,
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-100",
+  },
   lead_closed: {
     label: "Closed",
     icon: XCircle,
     badgeClass: "bg-rose-50 text-rose-700 border-rose-100",
+  },
+  job_status_changed: {
+    label: "Job Update",
+    icon: ArrowRightLeft,
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-100",
   },
 };
 
@@ -92,6 +123,8 @@ export function RecentActivityFeed({
   activities,
   now,
 }: RecentActivityFeedProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   const visibleActivities = activities.slice(0, 10);
 
   return (
@@ -127,6 +160,13 @@ export function RecentActivityFeed({
             {visibleActivities.map((activity) => {
               const meta = ACTIVITY_META[activity.type];
               const Icon = meta.icon;
+              const leadLink = buildContextualLink({
+                destination: `/partner/leads/${activity.leadId}`,
+                returnTo,
+                returnLabel: "Back to My Day",
+                allowedRole: "partner",
+                backKind: "list",
+              });
 
               return (
                 <li
@@ -150,7 +190,8 @@ export function RecentActivityFeed({
                         </span>
                         <span className="text-muted-foreground">·</span>
                         <Link
-                          to={`/partner/leads/${activity.leadId}`}
+                          to={leadLink.to}
+                          state={leadLink.state}
                           className="font-medium text-primary hover:underline"
                         >
                           {activity.candidateName}

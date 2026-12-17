@@ -12,8 +12,13 @@ import {
   Phone,
   Sparkles,
 } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { DetailBreadcrumb } from "@/components/common/DetailBreadcrumb";
 import { LeadStatusBadge } from "@/components/common/LeadStatusBadge";
+import {
+  buildContextualLink,
+  resolveContextualNavigation,
+} from "@/lib/routeContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +49,7 @@ import {
 
 export function PartnerLeadDetailPage() {
   const { leadId } = useParams<{ leadId: string }>();
+  const location = useLocation();
 
   const jobs = useWorkspaceStore((state) => state.jobs);
   const candidates = useWorkspaceStore((state) => state.candidates);
@@ -158,14 +164,51 @@ export function PartnerLeadDetailPage() {
             new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
         );
 
+  const nav = resolveContextualNavigation({
+    state: location.state,
+    search: location.search,
+    allowedRole: "partner",
+    currentPathname: location.pathname,
+    canonicalParentTo: "/partner/leads",
+    canonicalParentLabel: "Leads",
+    canonicalBackLabel: "Back to Leads",
+    currentLabel: lead.candidateName,
+  });
+
+  const jobLink = buildContextualLink({
+    destination: `/partner/jobs/${lead.jobId}`,
+    returnTo: location.pathname,
+    returnLabel: `Back to Lead: ${lead.candidateName}`,
+    allowedRole: "partner",
+    backKind: "record",
+    recordBreadcrumbLabel: lead.candidateName,
+    recordParentLabel: "Leads",
+    recordParentTo: "/partner/leads",
+  });
+
+  const postSubmitAppLink = feedback?.applicationId
+    ? buildContextualLink({
+        destination: `/partner/applications/${feedback.applicationId}`,
+        returnTo: location.pathname,
+        returnLabel: `Back to Lead: ${lead.candidateName}`,
+        allowedRole: "partner",
+        backKind: "record",
+        recordBreadcrumbLabel: lead.candidateName,
+        recordParentLabel: "Leads",
+        recordParentTo: "/partner/leads",
+      })
+    : null;
+
   return (
     <div className="space-y-6">
+      <DetailBreadcrumb items={nav.breadcrumbs} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link to="/partner/leads">
+            <Link to={nav.backTo}>
               <ArrowLeft className="size-4" />
-              <span>Back to Leads</span>
+              <span>{nav.backLabel}</span>
             </Link>
           </Button>
           <Button asChild variant="ghost" size="sm">
@@ -174,7 +217,7 @@ export function PartnerLeadDetailPage() {
         </div>
 
         <Button asChild variant="outline" size="sm">
-          <Link to={`/partner/jobs/${lead.jobId}`}>
+          <Link to={jobLink.to} state={jobLink.state}>
             <span>View Job: {lead.jobTitle}</span>
             <ExternalLink className="size-3.5" />
           </Link>
@@ -195,9 +238,9 @@ export function PartnerLeadDetailPage() {
             <span className="font-medium">{feedback.message}</span>
           </div>
           <div className="flex items-center gap-2">
-            {feedback.applicationId && (
+            {postSubmitAppLink && (
               <Button asChild size="sm" variant="outline" className="bg-white">
-                <Link to={`/partner/applications/${feedback.applicationId}`}>
+                <Link to={postSubmitAppLink.to} state={postSubmitAppLink.state}>
                   <span>View Application</span>
                   <ExternalLink className="size-3.5" />
                 </Link>
@@ -252,21 +295,21 @@ export function PartnerLeadDetailPage() {
           </div>
 
           {/* Contact Box (strictly gated behind ownership) */}
-          <div className="rounded-lg border border-border bg-muted/25 p-3.5 text-xs lg:w-72">
+          <div className="min-w-0 rounded-lg border border-border bg-muted/25 p-3.5 text-xs lg:w-80 lg:shrink-0">
             {visibleContact ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p className="font-semibold text-foreground">
                   Direct Contact (Unlocked)
                 </p>
-                <p className="flex items-center gap-2 text-foreground">
-                  <Mail className="size-3.5 text-primary" />
-                  <span className="truncate">{visibleContact.email}</span>
+                <p className="flex min-w-0 items-start gap-2 text-foreground">
+                  <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                  <span className="min-w-0 break-all">{visibleContact.email}</span>
                 </p>
-                <p className="flex items-center gap-2 text-foreground">
-                  <Phone className="size-3.5 text-primary" />
-                  <span>{visibleContact.phone}</span>
+                <p className="flex min-w-0 items-start gap-2 text-foreground">
+                  <Phone className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                  <span className="min-w-0 break-words">{visibleContact.phone}</span>
                 </p>
-                <p className="truncate text-muted-foreground">
+                <p className="break-all text-muted-foreground">
                   {visibleContact.linkedinUrl}
                 </p>
               </div>

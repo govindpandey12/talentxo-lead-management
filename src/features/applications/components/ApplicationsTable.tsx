@@ -1,9 +1,10 @@
 import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ApplicationStageBadge } from "@/features/applications/components/ApplicationStageBadge";
+import { buildContextualLink } from "@/lib/routeContext";
 import { isTerminalApplicationStage } from "@/services/applicationService";
 import { formatDateTimeLabel } from "@/services/leadService";
 import type { ApplicationRecord } from "@/types";
@@ -13,6 +14,8 @@ interface ApplicationsTableProps {
 }
 
 export function ApplicationsTable({ applications }: ApplicationsTableProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   return (
     <Card className="overflow-hidden border-border bg-white py-0">
       <div className="overflow-x-auto">
@@ -31,12 +34,20 @@ export function ApplicationsTable({ applications }: ApplicationsTableProps) {
           <tbody className="divide-y divide-border">
             {applications.map((app) => {
               const terminal = isTerminalApplicationStage(app.stage);
+              const detailLink = buildContextualLink({
+                destination: `/partner/applications/${app.id}`,
+                returnTo,
+                returnLabel: "Back to My Applications",
+                allowedRole: "partner",
+                backKind: "list",
+              });
 
               return (
                 <tr key={app.id} className="transition-colors hover:bg-muted/25">
                   <td className="px-4 py-3.5 align-top">
                     <Link
-                      to={`/partner/applications/${app.id}`}
+                      to={detailLink.to}
+                      state={detailLink.state}
                       className="font-semibold text-foreground hover:text-primary hover:underline"
                     >
                       {app.candidateName}
@@ -82,7 +93,7 @@ export function ApplicationsTable({ applications }: ApplicationsTableProps) {
 
                   <td className="px-4 py-3.5 text-right align-top">
                     <Button asChild size="sm" variant="outline">
-                      <Link to={`/partner/applications/${app.id}`}>
+                      <Link to={detailLink.to} state={detailLink.state}>
                         <span>View Details</span>
                         <ArrowRight className="size-3.5" />
                       </Link>

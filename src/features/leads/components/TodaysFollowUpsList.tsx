@@ -1,5 +1,5 @@
 import { ArrowRight, CalendarClock } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { buildContextualLink } from "@/lib/routeContext";
 import { formatClockTime } from "@/services/leadService";
 import type { Lead } from "@/types";
 
@@ -17,6 +18,8 @@ interface TodaysFollowUpsListProps {
 }
 
 export function TodaysFollowUpsList({ followUps }: TodaysFollowUpsListProps) {
+  const location = useLocation();
+  const returnTo = `${location.pathname}${location.search}`;
   return (
     <Card className="border-border bg-white py-5">
       <CardHeader className="px-5">
@@ -45,7 +48,15 @@ export function TodaysFollowUpsList({ followUps }: TodaysFollowUpsListProps) {
           </div>
         ) : (
           <div className="divide-y divide-border rounded-lg border border-border">
-            {followUps.map((lead) => (
+            {followUps.map((lead) => {
+              const leadLink = buildContextualLink({
+                destination: `/partner/leads/${lead.id}`,
+                returnTo,
+                returnLabel: "Back to My Day",
+                allowedRole: "partner",
+                backKind: "list",
+              });
+              return (
               <div
                 key={lead.id}
                 className="flex flex-col gap-2.5 p-3.5 transition-colors hover:bg-muted/25 sm:flex-row sm:items-center sm:justify-between"
@@ -60,7 +71,8 @@ export function TodaysFollowUpsList({ followUps }: TodaysFollowUpsListProps) {
                         : "Scheduled"}
                     </span>
                     <Link
-                      to={`/partner/leads/${lead.id}`}
+                      to={leadLink.to}
+                      state={leadLink.state}
                       className="text-sm font-semibold text-foreground hover:text-primary hover:underline"
                     >
                       {lead.candidateName}
@@ -83,13 +95,14 @@ export function TodaysFollowUpsList({ followUps }: TodaysFollowUpsListProps) {
                   size="sm"
                   className="shrink-0 self-start sm:self-center"
                 >
-                  <Link to={`/partner/leads/${lead.id}`}>
+                  <Link to={leadLink.to} state={leadLink.state}>
                     <span>Open Lead</span>
                     <ArrowRight className="size-3.5" />
                   </Link>
                 </Button>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </CardContent>

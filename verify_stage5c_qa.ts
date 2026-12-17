@@ -4,7 +4,7 @@ import path from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { RoleSwitcher } from "@/components/layout/RoleSwitcher";
+import { TopNav } from "@/components/layout/TopNav";
 import {
   createInitialWorkspaceData,
   DEMO_PARTNER_ID,
@@ -800,9 +800,9 @@ export async function runStage5CAudit() {
         "/partner/applications",
         React.createElement(PartnerApplicationsPage),
       );
-      const roleSwitcherHtml = renderRoute(
+      const topNavHtml = renderRoute(
         "/partner/day",
-        React.createElement(RoleSwitcher),
+        React.createElement(TopNav, { onOpenMobileMenu: () => {} }),
       );
 
       assert(dayHtml.includes("My Day"));
@@ -810,7 +810,7 @@ export async function runStage5CAudit() {
       assert(jobDetailHtml.includes(s.jobs[0].title));
       assert(leadsHtml.includes("Available Candidate Leads"));
       assert(appsHtml.includes("My Applications"));
-      assert(roleSwitcherHtml.includes("Talent Partner"));
+      assert(topNavHtml.includes("Talent Partner"));
 
       return `Cross-screen parity verified: ${availPool.length} available leads, ${myActive.length} active leads, ${appMetrics.activeCount} active / ${appMetrics.totalCount} total apps. All partner pages rendered.`;
     },
@@ -832,20 +832,23 @@ export async function runStage5CAudit() {
         path.resolve(process.cwd(), "src/components/ui/dialog.tsx"),
         "utf8",
       );
-      const roleSwitcherSrc = fs.readFileSync(
-        path.resolve(process.cwd(), "src/components/layout/RoleSwitcher.tsx"),
+      const resetActionSrc = fs.readFileSync(
+        path.resolve(
+          process.cwd(),
+          "src/components/common/ResetDemoDataAction.tsx",
+        ),
         "utf8",
       );
 
       const topNavUsesBackdrop = topNavSrc.includes("backdrop-blur");
       const dialogPortals = dialogSrc.includes("createPortal");
-      const roleSwitcherUsesFixedWithoutPortal =
-        roleSwitcherSrc.includes("fixed ") &&
-        !roleSwitcherSrc.includes("createPortal");
+      const resetToastUsesFixedWithoutPortal =
+        resetActionSrc.includes("fixed ") &&
+        !resetActionSrc.includes("createPortal");
 
-      if (topNavUsesBackdrop && (!dialogPortals || roleSwitcherUsesFixedWithoutPortal)) {
+      if (topNavUsesBackdrop && (!dialogPortals || resetToastUsesFixedWithoutPortal)) {
         throw new Error(
-          `TopNav has backdrop-blur-xs (CSS containing block for position:fixed), while Dialog.tsx createPortal=${dialogPortals} and RoleSwitcher non-portaled fixed toast=${roleSwitcherUsesFixedWithoutPortal}.`,
+          `TopNav has backdrop-blur-xs (CSS containing block for position:fixed), while Dialog.tsx createPortal=${dialogPortals} and ResetDemoDataAction non-portaled fixed toast=${resetToastUsesFixedWithoutPortal}.`,
         );
       }
 

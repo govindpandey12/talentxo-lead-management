@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { DEMO_PARTNER_ID } from "@/data/mockWorkspace";
 import {
@@ -11,7 +11,7 @@ import {
   type MarketplaceLeadFilterParams,
 } from "@/services/leadService";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
-import type { CandidateProfile, Job } from "@/types";
+import type { CandidateProfile, Job, LeadStatus, MatchRelevance } from "@/types";
 
 const MY_ACTIVE_URL_FILTERS = new Set([
   "active",
@@ -36,43 +36,55 @@ export function useLeadsMarketplace() {
     ensureFreshDemoSeed();
   }, [ensureFreshDemoSeed]);
 
-  const initialJobId = searchParams.get("jobId") ?? "all";
-  const initialUrlFilter = searchParams.get("filter");
+  const filters = useMemo<MarketplaceLeadFilterParams>(() => {
+    const paramTab = searchParams.get("tab") as LeadsMarketplaceTab | null;
+    const paramFilter = searchParams.get("filter");
+    const hasQuickFromLegacyFilter = Boolean(
+      paramFilter && MY_ACTIVE_URL_FILTERS.has(paramFilter),
+    );
+    const tab: LeadsMarketplaceTab =
+      paramTab ?? (hasQuickFromLegacyFilter ? "my_active" : "available");
+    const quick =
+      searchParams.get("quick") ??
+      (hasQuickFromLegacyFilter
+        ? paramFilter === "active"
+          ? "all"
+          : paramFilter!
+        : "all");
 
-  const [filters, setFilters] = useState<MarketplaceLeadFilterParams>(() => {
-    if (initialUrlFilter && MY_ACTIVE_URL_FILTERS.has(initialUrlFilter)) {
-      return {
-        ...DEFAULT_MARKETPLACE_FILTERS,
-        tab: "my_active",
-        activeQuickFilter:
-          initialUrlFilter === "active" ? "all" : initialUrlFilter,
-      };
-    }
     return {
       ...DEFAULT_MARKETPLACE_FILTERS,
-      tab: "available",
-      jobId: initialJobId,
+      tab,
+      searchQuery: searchParams.get("q") ?? "",
+      jobId: searchParams.get("jobId") ?? "all",
+      experience:
+        (searchParams.get("exp") as LeadExperienceFilter | null) ?? "all",
+      location: searchParams.get("loc") ?? "all",
+      status: (searchParams.get("status") as "all" | LeadStatus | null) ?? "all",
+      relevance:
+        (searchParams.get("rel") as "all" | MatchRelevance | null) ?? "all",
+      activeQuickFilter: quick,
+      sortBy: (searchParams.get("sort") as LeadSortOption | null) ?? "newest",
     };
-  });
-
-  // Sync URL query params when navigating from Jobs Marketplace or My Day
-  useEffect(() => {
-    const paramJobId = searchParams.get("jobId");
-    const paramFilter = searchParams.get("filter");
-    if (paramJobId) {
-      setFilters((prev) => ({
-        ...prev,
-        tab: "available",
-        jobId: paramJobId,
-      }));
-    } else if (paramFilter && MY_ACTIVE_URL_FILTERS.has(paramFilter)) {
-      setFilters((prev) => ({
-        ...prev,
-        tab: "my_active",
-        activeQuickFilter: paramFilter === "active" ? "all" : paramFilter,
-      }));
-    }
   }, [searchParams]);
+
+  const commitFilters = (nextFilters: MarketplaceLeadFilterParams) => {
+    const nextParams = new URLSearchParams();
+    if (nextFilters.tab !== "available") nextParams.set("tab", nextFilters.tab);
+    if (nextFilters.searchQuery) nextParams.set("q", nextFilters.searchQuery);
+    if (nextFilters.jobId !== "all") nextParams.set("jobId", nextFilters.jobId);
+    if (nextFilters.experience !== "all") {
+      nextParams.set("exp", nextFilters.experience);
+    }
+    if (nextFilters.location !== "all") nextParams.set("loc", nextFilters.location);
+    if (nextFilters.status !== "all") nextParams.set("status", nextFilters.status);
+    if (nextFilters.relevance !== "all") nextParams.set("rel", nextFilters.relevance);
+    if (nextFilters.activeQuickFilter !== "all") {
+      nextParams.set("quick", nextFilters.activeQuickFilter);
+    }
+    if (nextFilters.sortBy !== "newest") nextParams.set("sort", nextFilters.sortBy);
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const now = useMemo(() => new Date(), []);
 
@@ -143,24 +155,23 @@ export function useLeadsMarketplace() {
     key: K,
     value: MarketplaceLeadFilterParams[K],
   ) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    commitFilters({ ...filters, [key]: value });
   };
 
   const setTab = (tab: LeadsMarketplaceTab) => {
-    setFilters((prev) => ({
-      ...prev,
+    commitFilters({
+      ...filters,
       tab,
       activeQuickFilter: "all",
       status: "all",
-    }));
+    });
   };
 
   const clearFilters = () => {
-    setSearchParams({});
-    setFilters((prev) => ({
+    commitFilters({
       ...DEFAULT_MARKETPLACE_FILTERS,
-      tab: prev.tab,
-    }));
+      tab: filters.tab,
+    });
   };
 
   const hasActiveFilters =

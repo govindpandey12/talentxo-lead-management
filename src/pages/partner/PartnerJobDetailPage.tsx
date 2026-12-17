@@ -17,8 +17,10 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { DetailBreadcrumb } from "@/components/common/DetailBreadcrumb";
 import { Badge } from "@/components/ui/badge";
+import { resolveContextualNavigation } from "@/lib/routeContext";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -45,6 +47,7 @@ import type { CandidateProfile } from "@/types";
 
 export function PartnerJobDetailPage() {
   const { jobId } = useParams<{ jobId: string }>();
+  const location = useLocation();
   const jobs = useWorkspaceStore((state) => state.jobs);
   const candidates = useWorkspaceStore((state) => state.candidates);
   const leads = useWorkspaceStore((state) => state.leads);
@@ -148,13 +151,26 @@ export function PartnerJobDetailPage() {
     { label: "Location & Logistics", detail: job.matchingGuidance.location },
   ];
 
+  const nav = resolveContextualNavigation({
+    state: location.state,
+    search: location.search,
+    allowedRole: "partner",
+    currentPathname: location.pathname,
+    canonicalParentTo: "/partner/jobs",
+    canonicalParentLabel: "Jobs",
+    canonicalBackLabel: "Back to Explore Opportunities",
+    currentLabel: job.title,
+  });
+
   return (
     <div className="space-y-6">
+      <DetailBreadcrumb items={nav.breadcrumbs} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="outline" size="sm">
-          <Link to="/partner/jobs">
+          <Link to={nav.backTo}>
             <ArrowLeft className="size-4" />
-            <span>Back to Explore Opportunities</span>
+            <span>{nav.backLabel}</span>
           </Link>
         </Button>
 

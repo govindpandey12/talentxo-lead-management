@@ -35,6 +35,16 @@ const TIMELINE_META: Record<
     icon: UserPlus,
     tone: "bg-blue-50 text-primary border-blue-200",
   },
+  lead_assigned: {
+    label: "Assigned by Ops",
+    icon: UserPlus,
+    tone: "bg-blue-50 text-primary border-blue-200",
+  },
+  lead_reassigned: {
+    label: "Reassigned by Ops",
+    icon: ArrowRightLeft,
+    tone: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
   outreach: {
     label: "Outreach",
     icon: Send,
@@ -75,15 +85,35 @@ const TIMELINE_META: Record<
     icon: MessageSquareReply,
     tone: "bg-slate-100 text-slate-700 border-slate-200",
   },
+  ops_note_added: {
+    label: "Operations Note",
+    icon: MessageSquareReply,
+    tone: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  },
   lead_released: {
     label: "Lead Released",
     icon: RotateCcw,
     tone: "bg-slate-100 text-slate-700 border-slate-200",
   },
+  assignment_released: {
+    label: "Assignment Released",
+    icon: RotateCcw,
+    tone: "bg-slate-100 text-slate-700 border-slate-200",
+  },
+  assignment_expired: {
+    label: "Assignment Expired",
+    icon: XCircle,
+    tone: "bg-amber-50 text-amber-800 border-amber-200",
+  },
   lead_closed: {
     label: "Lead Closed",
     icon: XCircle,
     tone: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  job_status_changed: {
+    label: "Job Status Updated",
+    icon: ArrowRightLeft,
+    tone: "bg-amber-50 text-amber-800 border-amber-200",
   },
 };
 
